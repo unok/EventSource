@@ -378,7 +378,10 @@ public actor EventSource {
             // Linux-specific streaming support
             private var linuxSession: URLSession?
             private var linuxTask: URLSessionDataTask?
-            private var linuxCompletion: CheckedContinuation<Void, Never>?
+            // Windows patch: UnsafeContinuation instead of CheckedContinuation.
+            // swift-frontend 6.3.x (Windows) asserts "Cannot dereference a null Type!"
+            // while emitting IR for waitForLinuxCompletion() with CheckedContinuation.
+            private var linuxCompletion: UnsafeContinuation<Void, Never>?
             private var linuxCompletionError: Error?
 
             #if AsyncHTTPClient
@@ -458,7 +461,7 @@ public actor EventSource {
             }
 
             fileprivate func waitForLinuxCompletion() async {
-                await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                await withUnsafeContinuation { (cont: UnsafeContinuation<Void, Never>) in
                     linuxCompletion = cont
                 }
             }
